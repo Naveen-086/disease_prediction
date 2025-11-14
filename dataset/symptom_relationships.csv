@@ -1,0 +1,16 @@
+Primary_Symptom,Related_Symptoms,Relationship_Type,Strength
+cough,"breathlessness,chest_pain,phlegm,throat_irritation",respiratory_system,0.8
+headache,"dizziness,nausea,blurred_and_distorted_vision,neck_pain",neurological_system,0.7
+fever,"chills,sweating,fatigue,malaise,dehydration",systemic_response,0.9
+stomach_pain,"nausea,vomiting,acidity,loss_of_appetite,abdominal_pain",digestive_system,0.8
+chest_pain,"breathlessness,fast_heart_rate,palpitations,sweating",cardiovascular_system,0.9
+joint_pain,"muscle_pain,stiff_neck,swelling_joints,movement_stiffness",musculoskeletal_system,0.8
+skin_rash,"itching,skin_peeling,nodal_skin_eruptions,redness",dermatological_system,0.7
+burning_micturition,"frequent_urination,dark_urine,bladder_discomfort,foul_smell_of_urine",urinary_system,0.8
+fatigue,"weakness_in_limbs,lethargy,loss_of_appetite,weight_loss",systemic_weakness,0.7
+dizziness,"loss_of_balance,unsteadiness,spinning_movements,headache",vestibular_system,0.8
+vomiting,"nausea,dehydration,stomach_pain,loss_of_appetite",gastrointestinal_distress,0.9
+anxiety,"restlessness,mood_swings,fast_heart_rate,sweating",stress_response,0.7
+weight_loss,"loss_of_appetite,fatigue,excessive_hunger,weakness",metabolic_changes,0.8
+breathlessness,"chest_pain,fast_heart_rate,cough,fatigue",cardiopulmonary_system,0.9
+yellowish_skin,"yellowing_of_eyes,dark_urine,fatigue,loss_of_appetite",hepatic_dysfunction,0.9

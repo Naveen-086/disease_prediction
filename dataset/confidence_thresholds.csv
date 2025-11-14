@@ -1,0 +1,6 @@
+Confidence_Range,Level,Action_Required,Recommendation
+90-100,Very High,routine_monitoring,"High confidence prediction - follow recommended precautions"
+70-89,High,standard_care,"Good confidence - consider medical consultation if symptoms persist"
+50-69,Moderate,medical_consultation,"Moderate confidence - recommend professional medical evaluation"
+30-49,Low,immediate_consultation,"Low confidence - seek immediate medical attention"
+0-29,Very Low,emergency_consultation,"Very low confidence - emergency medical evaluation required"

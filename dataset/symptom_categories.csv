@@ -1,0 +1,17 @@
+Category,Symptoms,Description,Priority
+respiratory,"cough,breathlessness,chest_pain,phlegm,throat_irritation,runny_nose,congestion,sinus_pressure,continuous_sneezing,mucoid_sputum,rusty_sputum,blood_in_sputum","Symptoms related to breathing and respiratory system",8
+digestive,"stomach_pain,acidity,vomiting,nausea,diarrhoea,constipation,abdominal_pain,indigestion,belly_pain,loss_of_appetite,stomach_bleeding,distention_of_abdomen","Symptoms related to digestion and gastrointestinal system",7
+neurological,"headache,dizziness,loss_of_balance,weakness_in_limbs,blurred_and_distorted_vision,altered_sensorium,lack_of_concentration,visual_disturbances,spinning_movements,unsteadiness,coma","Symptoms related to nervous system and brain function",9
+cardiovascular,"chest_pain,fast_heart_rate,palpitations,breathlessness,swollen_legs,prominent_veins_on_calf,irregular_heartbeat","Symptoms related to heart and blood circulation",9
+musculoskeletal,"joint_pain,muscle_pain,back_pain,neck_pain,stiff_neck,swelling_joints,movement_stiffness,muscle_weakness,knee_pain,hip_joint_pain","Symptoms related to muscles, bones, and joints",6
+skin,"itching,skin_rash,skin_peeling,yellowish_skin,nodal_skin_eruptions,dischromic_patches,pus_filled_pimples,blackheads,scurring,silver_like_dusting,blister,red_sore_around_nose","Symptoms related to skin conditions",5
+fever_systemic,"high_fever,mild_fever,chills,shivering,sweating,dehydration,malaise,fatigue,weakness","Systemic symptoms including fever and general illness",8
+urinary,"burning_micturition,dark_urine,yellow_urine,polyuria,bladder_discomfort,foul_smell_of_urine,continuous_feel_of_urine","Symptoms related to urinary system",7
+mental_behavioral,"anxiety,depression,mood_swings,restlessness,irritability,lethargy,lack_of_concentration","Mental health and behavioral symptoms",6
+endocrine,"weight_gain,weight_loss,excessive_hunger,increased_appetite,polyuria,irregular_sugar_level,enlarged_thyroid,cold_hands_and_feets,brittle_nails","Symptoms related to hormonal imbalances",7
+eye_ear,"redness_of_eyes,watering_from_eyes,blurred_and_distorted_vision,visual_disturbances,yellowing_of_eyes,pain_behind_the_eyes","Symptoms related to eyes and ears",6
+throat_mouth,"throat_irritation,patches_in_throat,ulcers_on_tongue,drying_and_tingling_lips,slurred_speech","Symptoms related to throat and mouth",5
+gastrointestinal,"vomiting,nausea,acidity,stomach_pain,diarrhoea,constipation,bloody_stool,passage_of_gases,internal_itching","Specific gastrointestinal symptoms",7
+pain,"joint_pain,back_pain,neck_pain,muscle_pain,knee_pain,hip_joint_pain,pain_during_bowel_movements,pain_in_anal_region,pain_behind_the_eyes,headache,chest_pain,abdominal_pain","Various types of pain symptoms",8
+inflammatory,"swelling_joints,swollen_legs,swollen_blood_vessels,puffy_face_and_eyes,swollen_extremeties,enlarged_thyroid,inflammatory_nails","Symptoms related to inflammation",6
+infectious,"high_fever,chills,sweating,fatigue,malaise,swelled_lymph_nodes,red_spots_over_body,toxic_look_(typhos)","Symptoms commonly associated with infections",8
