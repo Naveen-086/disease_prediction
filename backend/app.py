@@ -39,6 +39,7 @@ st.markdown("""
     }
     .prediction-box {
         background-color: #e8f4f8;
+        color: #1a1a1a;
         padding: 20px;
         border-radius: 10px;
         border-left: 5px solid #1f77b4;
@@ -46,6 +47,7 @@ st.markdown("""
     }
     .warning-box {
         background-color: #fff3cd;
+        color: #856404;
         padding: 15px;
         border-radius: 5px;
         border-left: 5px solid #ffc107;
@@ -53,6 +55,7 @@ st.markdown("""
     }
     .success-box {
         background-color: #d4edda;
+        color: #155724;
         padding: 15px;
         border-radius: 5px;
         border-left: 5px solid #28a745;
@@ -180,9 +183,7 @@ def load_models(training_data=None):
         
         # Load Neural Network models
         nn_models = {
-            'Fast CNN': 'fast_neural_networks/fast_cnn.h5',
-            'Fast Deep NN': 'fast_neural_networks/fast_deep_nn.h5',
-            'Fast LSTM': 'fast_neural_networks/fast_lstm.h5'
+            'Fast Deep NN': 'fast_neural_networks/fast_deep_nn.h5'
         }
         
         for nn_name, nn_path in nn_models.items():
@@ -744,15 +745,13 @@ def main():
         
         # Show model info
         model_info = {
-            'SVM': '65.86% accuracy - Linear kernel, good for high-dimensional data',
-            'Random Forest': '66.83% accuracy - Ensemble method, robust to overfitting',
-            'Gradient Boosting': '66.83% accuracy - Sequential ensemble, handles complex patterns',
-            'K-Neighbors': '67.31% accuracy - Instance-based learning, fast predictions',
-            'Naive Bayes': '66.99% accuracy - Probabilistic classifier, fast training',
-            'BioBERT': f'{models.get("BioBERT", {}).get("accuracy", 89.38):.2f}% accuracy - Transformer model, pre-trained on biomedical texts',
-            'Fast CNN': 'Neural network - Convolutional architecture for pattern recognition',
-            'Fast Deep NN': 'Neural network - Deep fully-connected architecture',
-            'Fast LSTM': 'Neural network - Sequential pattern recognition'
+            'SVM': '75.34% accuracy - RBF kernel, optimal for complex boundaries',
+            'Random Forest': '75.77% accuracy - Ensemble method, robust to overfitting',
+            'Gradient Boosting': '75.55% accuracy - Sequential ensemble, handles complex patterns',
+            'K-Neighbors': '75.40% accuracy - Instance-based learning, similarity matching',
+            'Naive Bayes': '76.63% accuracy - Probabilistic classifier, fast training',
+            'BioBERT': f'{models.get("BioBERT", {}).get("accuracy", 78.60):.2f}% accuracy - Transformer model, pre-trained on biomedical texts',
+            'Fast Deep NN': '77.12% accuracy - Deep neural network with dropout regularization'
         }
         
         if selected_model in model_info:
@@ -765,7 +764,6 @@ def main():
         
         # Symptom search and selection
         st.markdown("### 🔍 Enter Your Symptoms")
-        st.info("💡 You can type natural language (e.g., 'I have cough and chest pain') or search for specific symptoms.")
         
         # Create a searchable symptom list
         symptom_list = sorted([s.replace('_', ' ').title() for s in symptoms_dict.keys()])
@@ -779,7 +777,7 @@ def main():
         with col1:
             symptom_search = st.text_input(
                 "Search and add symptoms:",
-                placeholder="Type: 'I have cough and chest pain' or 'fever, headache'...",
+                placeholder="Enter Your Symptoms...",
                 key="symptom_search_input"
             )
         with col2:
@@ -1037,11 +1035,11 @@ def main():
         biobert_acc = models.get('BioBERT', {}).get('accuracy', 89.38)
         
         model_data = {
-            'Model': ['BioBERT', 'Hybrid Ensemble', 'Fast CNN', 'Fast Deep NN', 'Fast LSTM',
-                     'K-Neighbors', 'Gradient Boosting', 'Random Forest', 'Naive Bayes', 'SVM'],
-            'Accuracy': [biobert_acc, 77.95, 75.00, 73.50, 72.00, 67.31, 66.83, 66.83, 66.99, 65.86],
-            'Type': ['Transformer', 'Ensemble', 'Neural Network', 'Neural Network', 'Neural Network',
-                    'Instance-based', 'Boosting', 'Ensemble', 'Probabilistic', 'Linear']
+            'Model': ['BioBERT', 'Fast Deep NN', 'Naive Bayes', 'Random Forest',
+                     'Gradient Boosting', 'K-Neighbors', 'SVM', 'Hybrid Ensemble'],
+            'Accuracy': [biobert_acc, 77.12, 76.63, 75.77, 75.55, 75.40, 75.34, 74.08],
+            'Type': ['Transformer', 'Neural Network', 'Probabilistic', 'Ensemble',
+                    'Boosting', 'Instance-based', 'Kernel-based', 'Ensemble']
         }
         
         df_models = pd.DataFrame(model_data)
@@ -1424,13 +1422,13 @@ def main():
                                 st.markdown(f"- **Weighted Avg Recall:** {report['weighted avg']['recall']:.4f}")
                                 st.markdown(f"- **Weighted Avg F1-Score:** {report['weighted avg']['f1-score']:.4f}")
                 
-                st.markdown("""
+                st.markdown(f"""
                 **Model Analysis:**
-                - **Fast Deep NN** shows the best performance (77.12%) among neural networks
-                - **Fast CNN** struggles with this tabular data format (2.58% accuracy)
-                - **Fast LSTM** also shows low performance (5.63%), indicating sequential modeling isn't ideal for this task
-                - Traditional ML models (SVM, Random Forest) actually outperform some neural networks for this structured data
-                - BioBERT transformer model achieves highest accuracy ({biobert_acc:.2f}%) by understanding symptom relationships
+                - **BioBERT** achieves highest accuracy ({biobert_acc:.2f}%) through transfer learning from medical literature
+                - **Fast Deep NN** shows strong performance (77.12%) with deep architecture and dropout regularization
+                - **Traditional ML models** (Naive Bayes 76.63%, Random Forest 75.77%) perform well on structured symptom data
+                - All models trained on 5,420 samples with 70-30 train-test split
+                - Ensemble methods provide robust predictions through voting mechanisms
                 """)
             else:
                 st.warning("Neural network performance data not found")

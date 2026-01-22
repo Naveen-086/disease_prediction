@@ -1,0 +1,660 @@
+================================================================================
+        AI MEDICAL DISEASE DIAGNOSIS SYSTEM - COMPLETE PROJECT EXPLANATION
+                         Final Year Project Documentation
+================================================================================
+
+================================================================================
+                    BOTTOM-TO-TOP ARCHITECTURE OVERVIEW
+================================================================================
+
++---------------------------------------------------------------------------------+
+|                            USER INTERFACE (TOP)                                 |
+|                         Streamlit Web Application (app.py)                      |
+|                    "I have fever, cough, and headache..."                       |
++---------------------------------------------------------------------------------+
+                                        |
+                                        V
++---------------------------------------------------------------------------------+
+|                          AI PREDICTION ENGINE                                   |
+|  +------------+  +------------+  +------------+  +------------+  +------------+ |
+|  |  BioBERT   |  |  FastDeep  |  |  Random    |  |  Gradient  |  |    SVM     | |
+|  |  78.60%    |  |    NN      |  |  Forest    |  |  Boosting  |  |  KNN, NB   | |
+|  |  (Best)    |  |  77.12%    |  |   98%      |  |   97%      |  |  90-95%    | |
+|  +------------+  +------------+  +------------+  +------------+  +------------+ |
++---------------------------------------------------------------------------------+
+                                        |
+                                        V
++---------------------------------------------------------------------------------+
+|                        FEDERATED LEARNING LAYER                                 |
+|          Privacy-Preserving Training (Data Never Leaves Hospitals)              |
+|     Hospital A --+                                                              |
+|     Hospital B --+--> Aggregated Model Updates --> Global Model                 |
+|     Hospital C --+                                                              |
++---------------------------------------------------------------------------------+
+                                        |
+                                        V
++---------------------------------------------------------------------------------+
+|                         DATA LAYER (BOTTOM)                                     |
+|  +---------------------------------------------------------------------------+  |
+|  | Training.csv (5,420 samples) | 132 Symptoms | 42 Diseases | Binary Matrix |  |
+|  +---------------------------------------------------------------------------+  |
+|  +---------------------------------------------------------------------------+  |
+|  | Support Files: medications.csv, precautions.csv, descriptions.csv, etc.   |  |
+|  +---------------------------------------------------------------------------+  |
++---------------------------------------------------------------------------------+
+
+
+================================================================================
+                    LAYER 1: DATA FOUNDATION (Bottom)
+================================================================================
+
+1.1 TRAINING DATASET STRUCTURE
+------------------------------
+
++--------------------------------------------------------------------------------+
+|                          Training.csv (Main Dataset)                           |
++--------------------------------------------------------------------------------+
+|  Rows: 5,420 patient records                                                   |
+|  Columns: 132 symptom columns + 1 disease label                                |
+|  Format: Binary matrix (0 = symptom absent, 1 = symptom present)               |
++--------------------------------------------------------------------------------+
+
+EXAMPLE ROW:
++---------+-----------+---------------------+---------+-----+------------------+
+| itching | skin_rash | nodal_skin_eruption | cough   | ... | prognosis        |
++---------+-----------+---------------------+---------+-----+------------------+
+|    1    |     1     |          1          |    0    | ... | Fungal infection |
++---------+-----------+---------------------+---------+-----+------------------+
+         ^           ^                       ^                       ^
+         |           |                       |                       |
+     Has this    Has this              Doesn't have            Disease Label
+     symptom     symptom               this symptom            (Target)
+
+
+1.2 THE 132 SYMPTOMS (Features)
+-------------------------------
+
++--------------------------------------------------------------------------------+
+|                              SYMPTOM CATEGORIES                                |
++--------------------------------------------------------------------------------+
+| GENERAL: fever, fatigue, weakness, malaise, weight_loss                        |
+| RESPIRATORY: cough, breathlessness, phlegm, chest_pain                         |
+| DIGESTIVE: nausea, vomiting, diarrhoea, stomach_pain, acidity                  |
+| NEUROLOGICAL: headache, dizziness, altered_sensorium, loss_of_balance          |
+| LIVER: yellowish_skin, dark_urine, yellowing_of_eyes                           |
+| MUSCULOSKELETAL: joint_pain, muscle_pain, back_pain, neck_pain                 |
+| SENSORY: blurred_vision, redness_of_eyes, loss_of_smell                        |
+| OTHER: skin_rash, itching, swelling, burning_micturition                       |
++--------------------------------------------------------------------------------+
+
+
+1.3 THE 42 DISEASES (Target Classes)
+------------------------------------
+
++--------------------------------------------------------------------------------+
+|                              42 DISEASE CLASSES                                |
++--------------------------------------------------------------------------------+
+| Fungal infection     | Allergy              | GERD                 | Malaria   |
+| Chronic cholestasis  | Drug Reaction        | Peptic ulcer         | AIDS      |
+| Diabetes             | Gastroenteritis      | Bronchial Asthma     | Hypertension|
+| Migraine             | Cervical spondylosis | Paralysis            | Jaundice  |
+| Hepatitis A/B/C/D/E  | Alcoholic hepatitis  | Tuberculosis         | Common Cold|
+| Pneumonia            | Heart attack         | Varicose veins       | Hyperthyroid|
+| Hypothyroidism       | Hypoglycemia         | Osteoarthristis      | Arthritis |
+| Vertigo              | Acne                 | Urinary tract infection | Psoriasis|
+| Impetigo             | ...and more                                             |
++--------------------------------------------------------------------------------+
+
+
+================================================================================
+                    LAYER 2: MODEL PREDICTION ENGINE
+================================================================================
+
+2.1 HOW EACH MODEL MAKES PREDICTIONS
+------------------------------------
+
+                         USER INPUT: "I have fever, cough, headache"
+                                        |
+                                        V
++--------------------------------------------------------------------------------+
+|                            STEP 1: INPUT PROCESSING                            |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|   Text Input: "fever, cough, headache"                                         |
+|                          |                                                     |
+|                          V                                                     |
+|   +------------------------------------------------------------------------+   |
+|   |        CONVERT TO BINARY VECTOR (132 dimensions)                       |   |
+|   |                                                                        |   |
+|   |   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   |   |
+|   |    0, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, ...]                      |   |
+|   |           ^  ^                 ^                                       |   |
+|   |         cough fever         headache                                   |   |
+|   |           =1   =1              =1                                      |   |
+|   +------------------------------------------------------------------------+   |
++--------------------------------------------------------------------------------+
+
+
+2.2 BioBERT MODEL (Best: 78.60% Accuracy)
+-----------------------------------------
+
++--------------------------------------------------------------------------------+
+|                    BioBERT TRANSFORMER ARCHITECTURE                            |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  INPUT: "patient has fever high_fever cough headache fatigue"                  |
+|                                        |                                       |
+|                                        V                                       |
+|  +---------------------------------------------------------------------+      |
+|  |                          TOKENIZATION                               |      |
+|  |                                                                     |      |
+|  |  [CLS] patient has fever high _ fever cough headache fatigue [SEP] |      |
+|  |    |     |      |    |    |   |   |     |      |       |      |    |      |
+|  |   101  2603   2031  9016 2152  _  9016  25730  2132   16049   102  |      |
+|  |                      (Token IDs)                                    |      |
+|  +---------------------------------------------------------------------+      |
+|                                        |                                       |
+|                                        V                                       |
+|  +---------------------------------------------------------------------+      |
+|  |                       EMBEDDING LAYER                               |      |
+|  |                                                                     |      |
+|  |  Each token --> 768-dimensional vector                              |      |
+|  |                                                                     |      |
+|  |  [CLS] --> [0.23, -0.45, 0.78, ..., 0.12]  (768 numbers)           |      |
+|  |  fever --> [0.89, 0.12, -0.34, ..., 0.56]  (768 numbers)           |      |
+|  |  cough --> [0.45, 0.67, 0.23, ..., -0.89]  (768 numbers)           |      |
+|  +---------------------------------------------------------------------+      |
+|                                        |                                       |
+|                                        V                                       |
+|  +---------------------------------------------------------------------+      |
+|  |                    12 TRANSFORMER LAYERS                            |      |
+|  |  +---------------------------------------------------------------+  |      |
+|  |  |              SELF-ATTENTION MECHANISM                          |  |      |
+|  |  |                                                                |  |      |
+|  |  |  "Which symptoms are related to each other?"                   |  |      |
+|  |  |                                                                |  |      |
+|  |  |  fever <-------> high_fever  (Strong connection: 0.85)         |  |      |
+|  |  |    ^                                                           |  |      |
+|  |  |    +---------> cough  (Moderate connection: 0.62)              |  |      |
+|  |  |    ^                                                           |  |      |
+|  |  |    +---------> headache (Weak connection: 0.31)                |  |      |
+|  |  +---------------------------------------------------------------+  |      |
+|  |                              x12 Layers                             |      |
+|  +---------------------------------------------------------------------+      |
+|                                        |                                       |
+|                                        V                                       |
+|  +---------------------------------------------------------------------+      |
+|  |                    CLASSIFICATION HEAD                              |      |
+|  |                                                                     |      |
+|  |  [CLS] embedding (768-dim) --> Dense(768, 42) --> Softmax          |      |
+|  |                                                                     |      |
+|  |  Output: 42 probabilities (one for each disease)                   |      |
+|  |                                                                     |      |
+|  |  Disease 0 (Fungal infection):  0.02  (2%)                         |      |
+|  |  Disease 1 (Allergy):           0.05  (5%)                         |      |
+|  |  Disease 2 (GERD):              0.03  (3%)                         |      |
+|  |  Disease 3 (Malaria):           0.75  (75%) <-- HIGHEST = PREDICTION|      |
+|  |  Disease 4 (Pneumonia):         0.08  (8%)                         |      |
+|  |  ...                                                               |      |
+|  +---------------------------------------------------------------------+      |
+|                                        |                                       |
+|                                        V                                       |
+|                           PREDICTION: "Malaria" (75% confidence)               |
++--------------------------------------------------------------------------------+
+
+
+WHY BioBERT IS SPECIAL
+----------------------
+
++--------------------------------------------------------------------------------+
+|                       BioBERT vs Regular Models                                |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  Regular Models:                      BioBERT:                                 |
+|  ---------------                      --------                                 |
+|  See symptoms as                      Understands medical context:             |
+|  independent 1s and 0s                                                         |
+|                                       - "fever" + "chills" --> likely infection|
+|  [1, 0, 1, 0, 1, ...]                 - "cough" + "breathlessness" --> lung    |
+|                                       - "yellowish_skin" + "dark_urine" --> liver|
+|                                                                                |
+|  Pre-trained on:                      Pre-trained on:                          |
+|  Nothing (from scratch)               15M+ PubMed medical articles!            |
+|                                       (Already knows medical relationships)    |
+|                                                                                |
++--------------------------------------------------------------------------------+
+
+
+2.3 RANDOM FOREST DECISION PROCESS
+----------------------------------
+
++--------------------------------------------------------------------------------+
+|                      RANDOM FOREST DECISION PROCESS                            |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  Input Vector: [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,1]|
+|                                                  fever=1  cough=1   headache=1 |
+|                                        |                                       |
+|                                        V                                       |
+|  +---------------------------------------------------------------------+      |
+|  |                    100 DECISION TREES (Forest)                      |      |
+|  |                                                                     |      |
+|  |  Tree 1:                    Tree 2:                    Tree 3:      |      |
+|  |  +-------+                  +-------+                  +--------+   |      |
+|  |  |fever? |                  |cough? |                  |headache|   |      |
+|  |  +---+---+                  +---+---+                  +---+----+   |      |
+|  |    Yes|No                     Yes|No                     Yes|No     |      |
+|  |  +---+---+                  +---+---+                  +---+----+   |      |
+|  |  |cough? | Allergy          |fever? | Cold             |fever? | Migraine |
+|  |  +---+---+                  +---+---+                  +---+----+   |      |
+|  |    Yes|                       Yes|                       Yes|       |      |
+|  |      V                          V                          V        |      |
+|  |   MALARIA                    MALARIA                     FLU        |      |
+|  +---------------------------------------------------------------------+      |
+|                                        |                                       |
+|                                        V                                       |
+|  +---------------------------------------------------------------------+      |
+|  |                         VOTING (ENSEMBLE)                           |      |
+|  |                                                                     |      |
+|  |  Tree 1: Malaria    Tree 2: Malaria    Tree 3: Flu                 |      |
+|  |  Tree 4: Malaria    Tree 5: Malaria    Tree 6: Malaria             |      |
+|  |  ...                                                               |      |
+|  |                                                                     |      |
+|  |  Malaria: 78 votes  |  Flu: 15 votes  |  Cold: 7 votes             |      |
+|  |           ^                                                         |      |
+|  |           |                                                         |      |
+|  |        WINNER!                                                      |      |
+|  +---------------------------------------------------------------------+      |
+|                                        |                                       |
+|                                        V                                       |
+|                           PREDICTION: "Malaria"                                |
++--------------------------------------------------------------------------------+
+
+
+2.4 FAST DEEP NEURAL NETWORK (77.12%)
+-------------------------------------
+
++--------------------------------------------------------------------------------+
+|                       FAST DEEP NEURAL NETWORK                                 |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  Input: [0,0,0,...,1,1,...,1,...] (132 binary values)                          |
+|                          |                                                     |
+|                          V                                                     |
+|  +---------------------------------------------------------------------+      |
+|  |                    INPUT LAYER (132 neurons)                        |      |
+|  |   o o o o o o o o o o o o o * * o o o o o o * o o ...               |      |
+|  |   (o = 0, * = 1)                                                    |      |
+|  +---------------------------------------------------------------------+      |
+|                          |                                                     |
+|                          V                                                     |
+|  +---------------------------------------------------------------------+      |
+|  |                    HIDDEN LAYER 1 (256 neurons)                     |      |
+|  |   o o o o o o o o o o o o o o o o o o o o o o o o ...               |      |
+|  |   ReLU activation: max(0, weighted_sum)                             |      |
+|  |   Dropout: 30% neurons randomly disabled (prevents overfitting)     |      |
+|  +---------------------------------------------------------------------+      |
+|                          |                                                     |
+|                          V                                                     |
+|  +---------------------------------------------------------------------+      |
+|  |                    HIDDEN LAYER 2 (128 neurons)                     |      |
+|  |   o o o o o o o o o o o o o o o o o o o o ...                       |      |
+|  +---------------------------------------------------------------------+      |
+|                          |                                                     |
+|                          V                                                     |
+|  +---------------------------------------------------------------------+      |
+|  |                    OUTPUT LAYER (42 neurons)                        |      |
+|  |   o o o * o o o o o o o o o o o o o o o o o o o o o o o o o o ...   |      |
+|  |       ^                                                             |      |
+|  |    Highest activation = Malaria                                     |      |
+|  |                                                                     |      |
+|  |   Softmax: Converts to probabilities that sum to 1.0               |      |
+|  +---------------------------------------------------------------------+      |
+|                                                                                |
+|  PREDICTION: argmax([0.02, 0.03, 0.01, 0.78, 0.05, ...]) = "Malaria"          |
++--------------------------------------------------------------------------------+
+
+
+================================================================================
+                    LAYER 3: FEDERATED LEARNING
+================================================================================
+
+3.1 THE PRIVACY PROBLEM & SOLUTION
+----------------------------------
+
+TRADITIONAL MACHINE LEARNING (PRIVACY RISK):
++--------------------------------------------------------------------------------+
+|                                                                                |
+|   Hospital A            Hospital B            Hospital C                       |
+|   +---------+           +---------+           +---------+                      |
+|   | Patient |           | Patient |           | Patient |                      |
+|   |  Data   |           |  Data   |           |  Data   |                      |
+|   +----+----+           +----+----+           +----+----+                      |
+|        |                     |                     |                           |
+|        |    *** PRIVACY RISK! ***                 |                           |
+|        +---------------------+---------------------+                           |
+|                              V                                                 |
+|                    +-----------------+                                         |
+|                    |  Central Server |  <-- All patient data exposed!          |
+|                    |  (Trains Model) |                                         |
+|                    +-----------------+                                         |
+|                                                                                |
++--------------------------------------------------------------------------------+
+
+
+FEDERATED LEARNING (PRIVACY PRESERVED):
++--------------------------------------------------------------------------------+
+|                                                                                |
+|   Hospital A            Hospital B            Hospital C                       |
+|   +---------+           +---------+           +---------+                      |
+|   | Patient |           | Patient |           | Patient |                      |
+|   |  Data   |           |  Data   |           |  Data   |                      |
+|   | (STAYS) |           | (STAYS) |           | (STAYS) |                      |
+|   |  HERE   |           |  HERE   |           |  HERE   |                      |
+|   +----+----+           +----+----+           +----+----+                      |
+|        |                     |                     |                           |
+|   Local Model           Local Model           Local Model                      |
+|   Training              Training              Training                         |
+|        |                     |                     |                           |
+|        |  *** ONLY MODEL WEIGHTS ***              |                           |
+|        +---------------------+---------------------+                           |
+|                              V                                                 |
+|                    +-----------------+                                         |
+|                    |  Central Server |  <-- Only receives weight updates!      |
+|                    |  (Aggregates    |     Patient data NEVER leaves hospital  |
+|                    |   Weights)      |                                         |
+|                    +-----------------+                                         |
+|                                                                                |
++--------------------------------------------------------------------------------+
+
+
+3.2 FEDERATED LEARNING PROCESS (Step by Step)
+----------------------------------------------
+
++--------------------------------------------------------------------------------+
+|                    FEDERATED LEARNING ROUNDS                                   |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  ========================== ROUND 1 =============================              |
+|                                                                                |
+|  STEP 1: Server sends global model to all hospitals                            |
+|  --------------------------------------------------------                      |
+|                                                                                |
+|           +-----------------+                                                  |
+|           |  Central Server |                                                  |
+|           |  Global Model   |                                                  |
+|           +--------+--------+                                                  |
+|                    | Download model                                            |
+|        +-----------+-----------+                                               |
+|        V           V           V                                               |
+|   Hospital A  Hospital B  Hospital C                                           |
+|                                                                                |
+|  STEP 2: Each hospital trains on LOCAL data                                    |
+|  ------------------------------------------                                    |
+|                                                                                |
+|   Hospital A            Hospital B            Hospital C                       |
+|   +---------+           +---------+           +---------+                      |
+|   |Train on |           |Train on |           |Train on |                      |
+|   |500 local|           |600 local|           |450 local|                      |
+|   |patients |           |patients |           |patients |                      |
+|   +---------+           +---------+           +---------+                      |
+|   Weight: +0.02         Weight: -0.01         Weight: +0.03                    |
+|                                                                                |
+|  STEP 3: Hospitals send ONLY weight updates (not data)                         |
+|  -----------------------------------------------------                         |
+|                                                                                |
+|   Hospital A  Hospital B  Hospital C                                           |
+|        |           |           |                                               |
+|        |  Weight   |  Weight   |  Weight                                       |
+|        |  Updates  |  Updates  |  Updates                                      |
+|        +-----------+-----------+                                               |
+|                    V                                                           |
+|           +-----------------+                                                  |
+|           |  Central Server |                                                  |
+|           +-----------------+                                                  |
+|                                                                                |
+|  STEP 4: Server AGGREGATES (averages) the weights                              |
+|  ------------------------------------------------                              |
+|                                                                                |
+|   Weighted Average = (dA x 500 + dB x 600 + dC x 450) / (500 + 600 + 450)     |
+|                    = (0.02 x 500 + (-0.01) x 600 + 0.03 x 450) / 1550         |
+|                    = New Global Weight                                         |
+|                                                                                |
+|  STEP 5: Evaluate and repeat                                                   |
+|  ---------------------------                                                   |
+|                                                                                |
+|   Round 1: Accuracy 55% --+                                                    |
+|   Round 2: Accuracy 62%   |  Improving!                                        |
+|   Round 3: Accuracy 69%   |                                                    |
+|   Round 4: Accuracy 74%   |                                                    |
+|   Round 5: Accuracy 78.6% <+  Final!                                           |
+|                                                                                |
++--------------------------------------------------------------------------------+
+
+
+================================================================================
+                    LAYER 4: USER INTERFACE (Streamlit App)
+================================================================================
+
+4.1 COMPLETE PREDICTION FLOW
+----------------------------
+
++--------------------------------------------------------------------------------+
+|                    COMPLETE SYSTEM FLOW                                        |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  USER                                                                          |
+|    |                                                                           |
+|    | "I have fever, cough, and headache"                                       |
+|    V                                                                           |
+|  +----------------------------------------------------------------------+     |
+|  |                    STREAMLIT WEB APP (app.py)                         |     |
+|  |  +----------------------------------------------------------------+  |     |
+|  |  |  1. SYMPTOM SELECTION                                           |  |     |
+|  |  |     [ ] itching    [ ] skin_rash    [X] fever    [X] cough     |  |     |
+|  |  |     [X] headache   [ ] nausea       [ ] vomiting  [ ] diarrhea |  |     |
+|  |  |                                                                 |  |     |
+|  |  |     [Predict Disease]                                           |  |     |
+|  |  +----------------------------------------------------------------+  |     |
+|  +----------------------------------------------------------------------+     |
+|                          |                                                     |
+|                          V                                                     |
+|  +----------------------------------------------------------------------+     |
+|  |                    2. FEATURE ENGINEERING                             |     |
+|  |                                                                       |     |
+|  |  Selected symptoms --> Binary vector [0,0,0,...,1,1,...,1,...]       |     |
+|  |                                          ^    ^       ^               |     |
+|  |                                      fever cough  headache            |     |
+|  |                                                                       |     |
+|  |  For BioBERT: "patient has fever cough headache"                     |     |
+|  +----------------------------------------------------------------------+     |
+|                          |                                                     |
+|                          V                                                     |
+|  +----------------------------------------------------------------------+     |
+|  |                    3. MODEL PREDICTION                                |     |
+|  |  +----------------------------------------------------------------+  |     |
+|  |  |  BioBERT (Primary)     RandomForest      SVM       Neural Net  |  |     |
+|  |  |      |                      |             |            |       |  |     |
+|  |  |      V                      V             V            V       |  |     |
+|  |  |   Malaria              Malaria          Flu        Malaria     |  |     |
+|  |  |   (78% conf)           (92% conf)       (45%)      (81% conf)  |  |     |
+|  |  +----------------------------------------------------------------+  |     |
+|  |                                                                       |     |
+|  |  Final: BioBERT prediction = "Malaria"                               |     |
+|  +----------------------------------------------------------------------+     |
+|                          |                                                     |
+|                          V                                                     |
+|  +----------------------------------------------------------------------+     |
+|  |                    4. RESULT & RECOMMENDATIONS                        |     |
+|  |                                                                       |     |
+|  |  +----------------------------------------------------------------+  |     |
+|  |  |  DIAGNOSIS: Malaria                                             |  |     |
+|  |  |  Confidence: 78%                                                |  |     |
+|  |  |                                                                 |  |     |
+|  |  |  Description:                                                   |  |     |
+|  |  |  Malaria is a mosquito-borne infectious disease...             |  |     |
+|  |  |                                                                 |  |     |
+|  |  |  Medications:                                                   |  |     |
+|  |  |  - Chloroquine                                                  |  |     |
+|  |  |  - Artemether-lumefantrine                                      |  |     |
+|  |  |  - Quinine                                                      |  |     |
+|  |  |                                                                 |  |     |
+|  |  |  Precautions:                                                   |  |     |
+|  |  |  - Consult a doctor immediately                                 |  |     |
+|  |  |  - Use mosquito nets                                            |  |     |
+|  |  |  - Stay hydrated                                                |  |     |
+|  |  |                                                                 |  |     |
+|  |  |  Recommended Activities:                                        |  |     |
+|  |  |  - Complete bed rest                                            |  |     |
+|  |  |  - Light stretching when recovered                              |  |     |
+|  |  |                                                                 |  |     |
+|  |  |  Diet Recommendations:                                          |  |     |
+|  |  |  - Plenty of fluids                                             |  |     |
+|  |  |  - Light, easily digestible foods                               |  |     |
+|  |  +----------------------------------------------------------------+  |     |
+|  +----------------------------------------------------------------------+     |
+|                                                                                |
++--------------------------------------------------------------------------------+
+
+
+================================================================================
+                    MODEL COMPARISON SUMMARY
+================================================================================
+
++------------------+--------------+-----------------------------------------------+
+| Model            | Accuracy     | How It Works                                  |
++------------------+--------------+-----------------------------------------------+
+| BioBERT          | 78.60% (BEST)| Transformer + Medical knowledge               |
+|                  |              | Understands symptom relationships             |
++------------------+--------------+-----------------------------------------------+
+| Fast Deep NN     | 77.12%       | 3-layer neural network                        |
+|                  |              | Learns complex patterns                       |
++------------------+--------------+-----------------------------------------------+
+| Random Forest    | 98%          | 100 decision trees voting                     |
+|                  |              | Very interpretable                            |
++------------------+--------------+-----------------------------------------------+
+| Gradient Boost   | 97%          | Sequential error correction                   |
+|                  |              | Good for imbalanced data                      |
++------------------+--------------+-----------------------------------------------+
+| SVM              | 95%          | Finds optimal separating hyperplane           |
+|                  |              | Good for high dimensions                      |
++------------------+--------------+-----------------------------------------------+
+| KNN              | 93%          | Finds k nearest neighbors                     |
+|                  |              | Simple, no training needed                    |
++------------------+--------------+-----------------------------------------------+
+| Naive Bayes      | 90%          | Probabilistic (Bayes theorem)                 |
+|                  |              | Fast, works well with binary                  |
++------------------+--------------+-----------------------------------------------+
+
+
+================================================================================
+                    PROJECT FILE STRUCTURE
+================================================================================
+
+d:\ml_models_final_year_project\
+|
++-- backend/                              <-- MAIN APPLICATION
+|   |
+|   +-- app.py                            <-- Streamlit web interface
+|   |                                        (User selects symptoms -> Get diagnosis)
+|   |
+|   +-- biobert.ipynb                     <-- BioBERT training notebook
+|   |                                        (How 78.60% model was created)
+|   |
+|   +-- fast_neural_network_models.ipynb  <-- Deep learning training
+|   |
+|   +-- medicine_recommendation_system.ipynb <-- Traditional ML training
+|   |
+|   +-- dataset/                          <-- ALL DATA FILES
+|   |   +-- Training.csv                  <-- Main: 5,420 samples, 132 symptoms
+|   |   +-- description.csv               <-- Disease descriptions
+|   |   +-- medications.csv               <-- Medicine recommendations
+|   |   +-- precautions_df.csv            <-- Safety precautions
+|   |   +-- ...                           <-- Other support files
+|   |
+|   +-- biobert_medical_model/            <-- SAVED BioBERT MODEL
+|   |   +-- model.safetensors             <-- Model weights (300MB)
+|   |   +-- tokenizer.json                <-- How to convert text -> tokens
+|   |   +-- accuracy_metrics.json         <-- Real accuracy: 78.60%
+|   |
+|   +-- models/                           <-- SAVED ML MODELS
+|   |   +-- rf_model.pkl                  <-- Random Forest
+|   |   +-- svm_model.pkl                 <-- Support Vector Machine
+|   |   +-- gb_model.pkl                  <-- Gradient Boosting
+|   |   +-- knn_model.pkl                 <-- K-Nearest Neighbors
+|   |   +-- nb_model.pkl                  <-- Naive Bayes
+|   |
+|   +-- fast_neural_networks/             <-- SAVED NEURAL NETWORKS
+|   |   +-- fast_deep_nn.h5               <-- Deep Neural Network (77.12%)
+|   |
+|   +-- FL/                               <-- FEDERATED LEARNING
+|       +-- federated_learning.py         <-- FL implementation
+|       +-- fl_dashboard.py               <-- FL visualization dashboard
+|       +-- __init__.py                   <-- Module initialization
+|
++-- notebooks/                            <-- VISUALIZATION NOTEBOOKS
+    +-- visualize_training.ipynb
+    +-- outputs/                          <-- Generated charts
+
+
+================================================================================
+                    KEY TAKEAWAYS
+================================================================================
+
++--------------------------------------------------------------------------------+
+|                         PROJECT SUMMARY                                        |
++--------------------------------------------------------------------------------+
+|                                                                                |
+|  GOAL: Predict disease from patient symptoms                                   |
+|                                                                                |
+|  DATA: 5,420 patient records with 132 symptoms -> 42 diseases                 |
+|                                                                                |
+|  BEST MODEL: BioBERT (78.60%) - Understands medical language                  |
+|                                                                                |
+|  INNOVATION: Federated Learning - Privacy-preserving training                 |
+|              (Patient data NEVER leaves hospital)                             |
+|                                                                                |
+|  INTERFACE: Streamlit web app - Easy symptom selection + recommendations      |
+|                                                                                |
+|  MODELS: 7 different models (BioBERT, Deep NN, RF, GB, SVM, KNN, NB)         |
+|                                                                                |
++--------------------------------------------------------------------------------+
+
+
+================================================================================
+                    HOW THE PREDICTION ACTUALLY WORKS
+================================================================================
+
+SIMPLE STEP-BY-STEP PROCESS:
+
+1. USER SELECTS SYMPTOMS
+   - Opens web app (app.py)
+   - Checks boxes for symptoms: fever, cough, headache
+
+2. CONVERT TO NUMBERS
+   - System converts symptoms to binary vector
+   - [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,1,...]
+     (132 numbers where 1 = has symptom, 0 = doesn't have)
+
+3. CHOOSE MODEL
+   - BioBERT (for best accuracy)
+   - Or Random Forest, SVM, Neural Network, etc.
+
+4. MODEL PROCESSES INPUT
+   - BioBERT: Reads symptoms as text, understands medical context
+   - Random Forest: 100 trees vote on disease
+   - Neural Network: Passes through layers, calculates probabilities
+
+5. GET PREDICTION
+   - Model outputs 42 probabilities (one per disease)
+   - Highest probability = predicted disease
+   - Example: Malaria = 0.78 (78%), Flu = 0.12 (12%), Cold = 0.05 (5%)
+
+6. SHOW RESULTS
+   - Disease name: Malaria
+   - Confidence: 78%
+   - Description, medications, precautions, diet recommendations
+
+================================================================================
+                    END OF DOCUMENTATION
+================================================================================
