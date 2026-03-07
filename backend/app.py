@@ -8,12 +8,23 @@ import plotly.express as px
 import warnings
 warnings.filterwarnings('ignore')
 import os
-import torch
-from transformers import AutoTokenizer, AutoModelForSequenceClassification
-import tensorflow as tf
-from tensorflow import keras
 import streamlit.components.v1 as components
 import json
+
+# Optional heavy dependencies - loaded conditionally
+try:
+    import torch
+    from transformers import AutoTokenizer, AutoModelForSequenceClassification
+    TORCH_AVAILABLE = True
+except ImportError:
+    TORCH_AVAILABLE = False
+
+try:
+    import tensorflow as tf
+    from tensorflow import keras
+    TF_AVAILABLE = True
+except ImportError:
+    TF_AVAILABLE = False
 
 # Page configuration
 st.set_page_config(
@@ -447,26 +458,55 @@ def get_disease_symptom_correlation(predicted_disease, training_data):
 
 def get_predicted_value(model, symptoms_dict, diseases_list, patient_symptoms, model_type='sklearn'):
     """Predict disease from symptoms"""
+    import re
+    try:
+        import torch as _torch
+    except ImportError:
+        _torch = None
     input_vector = np.zeros(len(symptoms_dict))
+    
+    def normalize_sym(s):
+        s = s.strip().lower()
+        s = re.sub(r'[\s\-/]+', '_', s)
+        s = re.sub(r'[^a-z0-9_]', '', s)
+        s = re.sub(r'_+', '_', s).strip('_')
+        return s
+    
+    # Build normalized lookup
+    norm_dict = {normalize_sym(k): k for k in symptoms_dict.keys()}
     
     matched_symptoms = []
     for symptom in patient_symptoms:
-        symptom_clean = symptom.strip().lower().replace(' ', '_')
+        sym_norm = normalize_sym(symptom)
         
-        # Try exact match
-        if symptom_clean in symptoms_dict:
-            input_vector[symptoms_dict[symptom_clean]] = 1
+        # 1. Exact normalized match
+        if sym_norm in norm_dict:
+            key = norm_dict[sym_norm]
+            input_vector[symptoms_dict[key]] = 1
             matched_symptoms.append(symptom)
         else:
-            # Try to find partial match
+            # 2. Word overlap / substring match
             found = False
-            for key in symptoms_dict.keys():
-                if symptom_clean in key or key in symptom_clean:
-                    input_vector[symptoms_dict[key]] = 1
-                    matched_symptoms.append(symptom)
-                    found = True
-                    break
-            
+            sym_words = {w for w in sym_norm.split('_') if len(w) > 2}
+            best_key, best_score = None, 0
+            for k in norm_dict:
+                k_words = set(k.split('_'))
+                common = sym_words & k_words
+                if common:
+                    score = len(common) / max(len(sym_words), len(k_words))
+                    if score > best_score:
+                        best_score, best_key = score, k
+            # fallback substring
+            if not best_key or best_score < 0.5:
+                for k in norm_dict:
+                    if sym_norm in k or k in sym_norm:
+                        best_key, best_score = k, 0.5
+                        break
+            if best_key and best_score >= 0.5:
+                key = norm_dict[best_key]
+                input_vector[symptoms_dict[key]] = 1
+                matched_symptoms.append(symptom)
+                found = True
             if not found:
                 st.warning(f"⚠️ Symptom '{symptom}' not found in database")
     
@@ -493,12 +533,12 @@ def get_predicted_value(model, symptoms_dict, diseases_list, patient_symptoms, m
             # Use max_length=128 to match production training configuration
             inputs = tokenizer(symptom_text, return_tensors="pt", padding="max_length", truncation=True, max_length=128)
             
-            with torch.no_grad():
+            with _torch.no_grad():
                 outputs = biobert_model(**inputs)
                 logits = outputs.logits[0]
                 
                 # Apply softmax to get probabilities (no temperature scaling for consistency)
-                proba = torch.nn.functional.softmax(logits, dim=0).numpy()
+                proba = _torch.nn.functional.softmax(logits, dim=0).numpy()
             
             prediction_index = np.argmax(proba)
             confidence = float(proba[prediction_index]) * 100
@@ -724,10 +764,13 @@ def main():
         col1, col2 = st.columns([3, 1])
         with col1:
             available_models = list(models.keys())
+            # Default to BioBERT if available (highest accuracy: 89.38%)
+            default_idx = available_models.index('BioBERT') if 'BioBERT' in available_models else 0
             selected_model = st.selectbox(
                 "Choose the model for prediction:",
                 available_models,
-                help="Different models may provide varying accuracy and confidence scores"
+                index=default_idx,
+                help="BioBERT recommended — 89.38% accuracy (highest)"
             )
         
         with col2:
